@@ -32,8 +32,8 @@ CATEGORIES = [
         "count": 2,
         "feeds": [
             "https://www3.nhk.or.jp/rss/news/cat5.xml",
-            "https://news.yahoo.co.jp/rss/topics/business.xml",
             "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=ja&gl=JP&ceid=JP:ja",
+            "https://news.yahoo.co.jp/rss/topics/business.xml",
         ],
     },
     {
@@ -41,8 +41,8 @@ CATEGORIES = [
         "count": 2,
         "feeds": [
             "https://www3.nhk.or.jp/rss/news/cat6.xml",
-            "https://news.yahoo.co.jp/rss/topics/world.xml",
             "https://news.google.com/rss/headlines/section/topic/WORLD?hl=ja&gl=JP&ceid=JP:ja",
+            "https://news.yahoo.co.jp/rss/topics/world.xml",
         ],
     },
     {
@@ -55,8 +55,27 @@ CATEGORIES = [
     },
 ]
 
-# 見出しにこれらの語が含まれる記事は除外（ビジネスと関係の薄いもの）
-EXCLUDE_WORDS = ["占い", "プレゼント", "PR", "芸能", "熱愛", "ドラマ"]
+# 見出しにこれらの語が含まれる記事は除外（エンタメ・生活ネタなどビジネスと関係の薄いもの）
+EXCLUDE_WORDS = [
+    # 芸能・エンタメ
+    "芸能", "俳優", "女優", "アイドル", "歌手", "タレント", "芸人", "声優",
+    "ドラマ", "映画", "アニメ", "漫画", "マンガ", "番組", "紅白", "ライブ", "コンサート",
+    "熱愛", "結婚", "離婚", "不倫", "交際", "破局",
+    # スポーツ
+    "野球", "サッカー", "大谷", "五輪", "W杯", "選手", "優勝", "試合", "ゴルフ", "競馬",
+    # 生活・グルメ・話題もの
+    "グルメ", "スイーツ", "ランチ", "レシピ", "コスメ", "ファッション", "コーデ",
+    "人気の訳", "人気の理由", "話題に", "SNSで", "バズ", "反響", "復刻", "かわいい",
+    "占い", "プレゼント", "PR",
+]
+
+# この媒体の記事は除外（Googleニュースの見出し末尾「 - 媒体名」で判定）
+EXCLUDE_SOURCES = [
+    "オリコン", "ORICON", "モデルプレス", "シネマトゥデイ", "映画.com", "コミックナタリー",
+    "音楽ナタリー", "お笑いナタリー", "スポニチ", "日刊スポーツ", "サンスポ", "スポーツ報知",
+    "デイリースポーツ", "東スポ", "女性自身", "週刊女性", "女性セブン", "FRIDAY", "Smart FLASH",
+    "クランクイン", "ENCOUNT", "WEBザテレビジョン", "マイナビニュース", "まいどなニュース",
+]
 
 MAX_AGE_HOURS = 36  # これより古い記事は使わない
 # =====================================================
@@ -154,6 +173,9 @@ def pick_news(now: datetime, history: list[str], fetcher=fetch) -> list[tuple[st
         if item["url"] in sent:
             return False
         if any(w in item["title"] for w in EXCLUDE_WORDS):
+            return False
+        source = item["title"].rsplit(" - ", 1)[-1] if " - " in item["title"] else ""
+        if any(s in source for s in EXCLUDE_SOURCES):
             return False
         if item["date"] and now - item["date"] > timedelta(hours=MAX_AGE_HOURS):
             return False
