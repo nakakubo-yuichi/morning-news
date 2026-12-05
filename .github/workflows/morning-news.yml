@@ -1,0 +1,35 @@
+name: 朝のビジネスニュース
+
+on:
+  schedule:
+    # 毎朝 6:50（日本時間）に実行。GitHubの都合で10〜30分ほど遅れることがあります
+    - cron: "50 21 * * *"
+  workflow_dispatch: # 手動で今すぐ実行するためのボタン
+
+permissions:
+  contents: write # 送信済み記録(sent_history.json)を保存するため
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: ニュースを集めてLINEに送る
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
+        run: python news_bot.py
+
+      # 記録を保存（毎日更新されるので、GitHubが「使われていない」と判断して自動実行を止めるのも防げます）
+      - name: 送信済み記録を保存
+        run: |
+          git config user.name "news-bot"
+          git config user.email "news-bot@users.noreply.github.com"
+          git add sent_history.json
+          git diff --cached --quiet || git commit -m "送信記録を更新"
+          git push
